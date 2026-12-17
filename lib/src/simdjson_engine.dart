@@ -23,12 +23,18 @@ dynamic decodeWithSimdjson(String source, {List<String>? extractPaths}) {
 
   final document = SimdJsonDocument.parseBytes(bytes);
   try {
-    if (extractPaths.length == 1) {
-      return document.at(_toPointer(extractPaths.first));
+    // A malformed pointer escape is a miss, matching the JSONPath branch
+    // (and the lenient engine): one bad path never sinks its siblings.
+    Object? resolve(String path) {
+      try {
+        return document.at(_toPointer(path));
+      } on FormatException {
+        return null;
+      }
     }
-    return {
-      for (final path in extractPaths) path: document.at(_toPointer(path)),
-    };
+
+    if (extractPaths.length == 1) return resolve(extractPaths.first);
+    return {for (final path in extractPaths) path: resolve(path)};
   } finally {
     document.close();
   }

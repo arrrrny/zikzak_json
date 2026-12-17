@@ -62,11 +62,15 @@ void main() {
       expect(decodeWithSimdjson('{"a":1}', extractPaths: ['nope']), isNull);
     });
 
-    test('a malformed pointer throws FormatException', () {
+    test('a malformed pointer yields null', () {
       // '~2' is not a valid pointer escape; this path takes the fast path.
+      expect(decodeWithSimdjson('{"a":1}', extractPaths: ['/a~2b']), isNull);
+    });
+
+    test('a malformed pointer does not sink its valid siblings', () {
       expect(
-        () => decodeWithSimdjson('{"a":1}', extractPaths: ['/a~2b']),
-        throwsFormatException,
+        decodeWithSimdjson('{"a":1,"b":2}', extractPaths: ['/a', '/b~9']),
+        {'/a': 1, '/b~9': null},
       );
     });
 
