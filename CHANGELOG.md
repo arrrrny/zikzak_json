@@ -9,6 +9,10 @@
 
 - Coverage of shipped Dart code is 100% of reachable lines: the full upstream `simdjson_dart` (153) and `json5_plus` (473) suites are imported, plus hostile-input and seeded fuzz tests. Thirteen lines in the two vendored parser files cannot execute under `dart test`'s mandatory assertions; they are documented in `specs/001-simdjson-source-rewrite/tdd/cycle-log.md` and exempted from the gate.
 
+### CI
+
+- Added a CI Gate workflow (analyze, format, test, 100% coverage) and a scoped mutation sweep over the first-party sources, both driven by `zuraffa_ci` / `zuraffa_mutation_gate` through `scripts/`.
+
 ## 0.4.0
 
 ### Fixed
