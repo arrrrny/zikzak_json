@@ -13,7 +13,14 @@ environment:
 
 dependencies:
   json_path_plus: ^2.0.0
-  simdjson_dart: ^1.6.1
+  # The hosted 1.6.1 build hook compiles simdjson C++ on every run and dies on
+  # a host with no C toolchain. The fork ships prebuilt native libraries and
+  # the hook uses them; go back to a hosted constraint once an upstream
+  # release carries them (arrrrny/dart_web_scraper#530).
+  simdjson_dart:
+    git:
+      url: https://github.com/arrrrny/simdjson_dart.git
+      ref: master
   meta: ^1.9.0
 
 dev_dependencies:
