@@ -54,11 +54,21 @@ A red suite would have aborted the audit; the suite is green.
 
 ## Mutation strength
 
-- 14 manual mutants, one per first-party behavior (U001–U014): **14 killed**, 0 survived, sources restored and re-verified.
-- `zuraffa_ci` and `zuraffa_mutation_gate` are dev dependencies; the automated
-  mutation chain was not run because no mutation scope is configured for this
-  repo and a full sweep over the vendored amalgamation-backed surface is an
-  hours-long job. This is the main remaining gap.
+- Automated scoped sweep over the first-party `lib/` sources
+  (`mutation-scope.xml`, 110 mutants after exclusions) graded by
+  `zuraffa_mutation_gate`: **110 killed, 0 survived, 0 timeout** → 100% kill
+  rate, quality rating A.
+- Three equivalent-mutant exclusion proofs are declared in the scope manifest
+  and verified non-inert: the elapsed-millisecond arithmetic in the verbose log
+  (the log format is asserted, the timing value is not contractual) and
+  `obj is Map || obj is List` in `extractJson` (every branch returns `obj`).
+- Survivors found by the first sweep were fixed rather than waived: uppercase
+  regex-class positions, `get` boundaries (empty path on an empty-key map,
+  index equal to length), the array arm of the fast-path structure check, and
+  the `->` log-format mutants.
+- CI runs the same chain: `.github/workflows/ci.yaml` sweeps and grades on every
+  PR that touches the judged trees; `scripts/local_ci.sh --mutation` reproduces
+  it locally.
 
 ## Acceptance-criteria coverage
 
@@ -91,9 +101,7 @@ A red suite would have aborted the audit; the suite is green.
 2. **Vendor gap-closing tests are characterization tests**, not red-first
    tests. They were written to exercise existing vendored code. First-party
    work is red-first throughout.
-3. **Automated mutation gate not run** (no scope config; hours-long). Manual
-   mutants cover the first-party code.
-4. **Hook compile path** is contract-tested (`compileFallbackError`,
+3. **Hook compile path** is contract-tested (`compileFallbackError`,
    prebuilt helpers), not integration-tested with a deliberately failing C++
    toolchain.
 

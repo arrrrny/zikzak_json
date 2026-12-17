@@ -6,5 +6,5 @@ lib/src/fast_path.dart 15
 lib/src/json5_engine.dart 7
 lib/src/simdjson_engine.dart 13
 lib/src/to_raw.dart 1
-lib/src/zikzak_json.dart 77
+lib/src/zikzak_json.dart 66
 lib/zikzak_json.dart 0

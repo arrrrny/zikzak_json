@@ -203,6 +203,31 @@ when none ships for the target. Provenance and the file map live in
 vendored `json5_plus` provenance is in
 [`vendor/json5_plus/UPSTREAM.md`](vendor/json5_plus/UPSTREAM.md).
 
+## Development & CI
+
+The repository ships its own CI Gate (`.github/workflows/ci.yaml`): static
+analysis and formatting, the test suite at concurrency 2, the 100% line
+coverage gate, and a scoped mutation sweep.
+
+```bash
+dart pub get
+dart test -j 2                    # suite
+scripts/check_coverage.sh         # 100% line coverage (zuraffa_ci)
+scripts/local_ci.sh --plan        # reproduce the CI plan locally
+scripts/local_ci.sh               # run every pull_request job locally
+```
+
+The mutation scope is the first-party `lib/` sources (`mutation-scope.xml`);
+the vendored trees are covered by the imported upstream suites instead.
+`mutation_test` writes the report pair into `mutation-out/` (gitignored),
+which `zuraffa_mutation_gate` grades at a 100% kill floor:
+
+```bash
+dart run mutation_test -f all -o mutation-out mutation-scope.xml
+git rev-parse HEAD > mutation-out/mutation-run.head
+scripts/mutation_gate.sh
+```
+
 ## Similar packages
 
 - [`json5`](https://pub.dev/packages/json5) — Standard JSON5 parser, rejects numeric object keys (`102717: "val"`)

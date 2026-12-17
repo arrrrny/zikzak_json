@@ -210,6 +210,14 @@ void main() {
     test('empty path and null document yield null', () {
       expect(ZikZakJson.get(doc, ''), isNull);
       expect(ZikZakJson.get(null, 'a'), isNull);
+      // An empty path is rejected before segment lookup, even when the map
+      // has an empty key.
+      expect(ZikZakJson.get({'': 5}, ''), isNull);
+    });
+
+    test('an index equal to the list length yields null', () {
+      // Guards the >= bound: a > mutant would read past the end.
+      expect(ZikZakJson.get(doc, 'a.b.2'), isNull);
     });
 
     test('a scalar mid-path yields null', () {
