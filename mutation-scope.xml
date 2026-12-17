@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml - the mutation gate's sweep config.
+
+  Scope: the hand-written first-party Dart sources under lib/. The vendored
+  third-party trees (lib/src/vendor/**) are faithful upstream copies covered by
+  the imported upstream suites; mutating them would grade upstream's code
+  against our tests and cost thousands of mutants. The C++ shim and the
+  amalgamation are not Dart mutants; the imported native tests cover them.
+
+  Every new first-party lib source MUST be added here in the same change: the
+  gate fails closed when a lib change has no report for this scope.
+-->
+<mutations version="1.2">
+  <files>
+    <file>lib/zikzak_json.dart</file>
+    <file>lib/src/engine.dart</file>
+    <file>lib/src/extract.dart</file>
+    <file>lib/src/fast_path.dart</file>
+    <file>lib/src/json5_engine.dart</file>
+    <file>lib/src/simdjson_engine.dart</file>
+    <file>lib/src/to_raw.dart</file>
+    <file>lib/src/zikzak_json.dart</file>
+  </files>
+  <commands>
+    <!--
+      The first-party suite only: a mutant in first-party code must be killed
+      by a first-party test. The imported vendor suites are slow and judge
+      vendored code, not this scope. Concurrency is capped at 2 (fleet host
+      guard).
+    -->
+    <command group="test" expected-return="0" working-directory="." timeout="600">dart test -j 2 test/unit test/zikzak_json_test.dart</command>
+  </commands>
+</mutations>
