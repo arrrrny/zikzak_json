@@ -26,14 +26,19 @@ args=(--config mutation-scope.xml --lib-path lib)
 # must not get report-evidence arguments.
 emit=0
 report=""
+report_seen=0
 i=1
 for arg in "$@"; do
     case "$arg" in
         --emit-shard-config|--emit-shard-plan|--emit-changed-config|\
         --measure-weights|--list-scope) emit=1 ;;
         --report)
+            report_seen=1
             next=$((i + 1))
             report="${!next:-}" ;;
+        --report=*)
+            report_seen=1
+            report="${arg#--report=}" ;;
     esac
     i=$((i + 1))
 done
@@ -43,7 +48,7 @@ if [ $# -gt 0 ]; then
 fi
 
 if [ "$emit" -eq 0 ]; then
-    if [ -z "$report" ]; then
+    if [ "$report_seen" -eq 0 ]; then
         report="mutation-out/mutation-test.xunit.xml"
         args+=(--report "$report")
     fi
