@@ -1,0 +1,10 @@
+# Mutant-mass weights for zmutation_gate
+# <repo-relative path> <mutant count>
+lib/src/engine.dart 0
+lib/src/extract.dart 8
+lib/src/fast_path.dart 15
+lib/src/json5_engine.dart 7
+lib/src/simdjson_engine.dart 13
+lib/src/to_raw.dart 1
+lib/src/zikzak_json.dart 77
+lib/zikzak_json.dart 0

@@ -6,3 +6,9 @@
 # https://dart.dev/tools/pub/private-files#pubspec-lock.
 pubspec.lock
 .memsearch
+
+# Coverage output
+coverage/
+
+# Mutation sweep output
+mutation-out/

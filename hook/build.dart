@@ -34,6 +34,24 @@ Uri? prebuiltLibrary(Uri packageRoot, OS os, Architecture architecture) {
   return File.fromUri(candidate).existsSync() ? candidate : null;
 }
 
+/// The error raised when neither a prebuilt library nor a source compile can
+/// provide the native shim for [os]/[architecture].
+///
+/// It names both facts: which prebuilt was looked for, and why the compile
+/// fallback could not stand in for it.
+StateError compileFallbackError(
+  OS os,
+  Architecture architecture,
+  Object cause,
+) {
+  final key = prebuiltTargetKey(os, architecture);
+  return StateError(
+    'No prebuilt native library for $key '
+    '(looked for $prebuiltRoot/$key/${prebuiltFileName(os)}), '
+    'and compiling from source failed: $cause',
+  );
+}
+
 /// Provides the simdjson shim (and the vendored simdjson amalgamation) as a
 /// dynamic library: the prebuilt library shipped for the target when there is
 /// one, otherwise a compile with the host toolchain.
@@ -95,16 +113,7 @@ void main(List<String> args) async {
     try {
       await builder.run(input: input, output: output);
     } catch (error) {
-      // Name both facts: which prebuilt was looked for, and why the compile
-      // fallback could not stand in for it.
-      throw StateError(
-        'No prebuilt native library for '
-        '${prebuiltTargetKey(targetOS, targetArchitecture)} '
-        '(looked for $prebuiltRoot/'
-        '${prebuiltTargetKey(targetOS, targetArchitecture)}/'
-        '${prebuiltFileName(targetOS)}), and compiling from source failed: '
-        '$error',
-      );
+      throw compileFallbackError(targetOS, targetArchitecture, error);
     }
   });
 }

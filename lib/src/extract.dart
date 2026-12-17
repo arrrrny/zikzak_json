@@ -1,13 +1,41 @@
 import 'package:json_path_plus/json_path_plus.dart';
 
-/// Characters that are structural in JSONPath *or* in an RFC 6901 pointer, and
-/// so can never appear literally in a dot-notation path.
+/// Characters that are structural in JSONPath *or* in an RFC 6901 pointer,
+/// and so can never appear literally in a dot-notation path.
 ///
-/// `/` and `~` separate and escape pointer segments; `[?*()@'"` + backtick
-/// introduce filters, wildcards, slices, script expressions and quoted keys;
-/// `,` separates union keys; `~ ^ $` are the property-name, parent and root
-/// operators.
-const _ambiguousPathChars = r'''[?*()@'"`,~^$/]''';
+/// `/` and `~` separate and escape pointer segments; `[ ]` open selectors;
+/// `?*()@'"` + backtick introduce filters, wildcards, slices, script
+/// expressions and quoted keys; `,` separates union keys; `~ ^ $` are the
+/// property-name, parent and root operators.
+///
+/// This is an explicit set on purpose: the original spelling was a plain
+/// string scanned character by character, and it includes the brackets. A
+/// RegExp character class would silently drop `[` and `]` (they are class
+/// syntax there), which broke the pointer classification.
+const Set<String> _ambiguousPathCharacters = {
+  '[',
+  ']',
+  '?',
+  '*',
+  '(',
+  ')',
+  '@',
+  "'",
+  '"',
+  '`',
+  ',',
+  '~',
+  '^',
+  r'$',
+  '/',
+};
+
+bool _hasAmbiguousCharacter(String path) {
+  for (var i = 0; i < path.length; i++) {
+    if (_ambiguousPathCharacters.contains(path[i])) return true;
+  }
+  return false;
+}
 
 /// True when [path] can be served by the RFC 6901 JSON Pointer fast path.
 ///
@@ -15,14 +43,11 @@ const _ambiguousPathChars = r'''[?*()@'"`,~^$/]''';
 /// (`/itemList/0/brand`) qualify. Anything carrying an ambiguous character goes
 /// to JSONPath instead, so a key containing e.g. `/` is resolved by
 /// json_path_plus — which reads it literally — rather than being silently
-/// mistaken for a pointer segment.
+/// mistaken for a pointer segment. A leading `/` always wins.
 bool isPlainPointerPath(String path) {
   if (path.isEmpty) return false;
   if (path.startsWith('/')) return true;
-  for (var i = 0; i < _ambiguousPathChars.length; i++) {
-    if (path.contains(_ambiguousPathChars[i])) return false;
-  }
-  return true;
+  return !_hasAmbiguousCharacter(path);
 }
 
 /// Resolves a single [path] against an already-materialised [doc].
@@ -51,9 +76,5 @@ Object? queryJsonPath(dynamic doc, String path) {
 /// how `extractPaths` behaves across both engines.
 Object? queryJsonPaths(dynamic doc, List<String> paths) {
   if (paths.length == 1) return queryJsonPath(doc, paths.first);
-  final result = <String, dynamic>{};
-  for (final path in paths) {
-    result[path] = queryJsonPath(doc, path);
-  }
-  return result;
+  return {for (final path in paths) path: queryJsonPath(doc, path)};
 }

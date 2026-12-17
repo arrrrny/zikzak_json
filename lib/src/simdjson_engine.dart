@@ -1,7 +1,15 @@
 import 'dart:convert';
-import 'vendor/simdjson_dart/simdjson_dart.dart';
-import 'extract.dart';
 
+import 'extract.dart';
+import 'vendor/simdjson_dart/simdjson_dart.dart';
+
+/// Decodes [source] with the strict native engine.
+///
+/// With no [extractPaths] the whole document is materialized. Plain pointer
+/// paths (dot notation or RFC 6901) are resolved straight off the native
+/// document without materializing the rest; if any path is a JSONPath
+/// expression the document is materialized once and every path resolves
+/// through JSONPath, so the result matches what the lenient engine produces.
 dynamic decodeWithSimdjson(String source, {List<String>? extractPaths}) {
   final bytes = utf8.encode(source);
 
@@ -9,33 +17,31 @@ dynamic decodeWithSimdjson(String source, {List<String>? extractPaths}) {
     return simdJsonDecodeBytes(bytes);
   }
 
-  // A JSONPath expression cannot be expressed as a pointer and needs a
-  // materialised tree to run against. Selective materialisation only pays off
-  // while *every* requested path is a plain pointer, so one JSONPath path
-  // sends the whole batch down the JSONPath route and keeps the result
-  // identical to what the json5 engine would have produced.
   if (extractPaths.any((path) => !isPlainPointerPath(path))) {
     return queryJsonPaths(simdJsonDecodeBytes(bytes), extractPaths);
   }
 
-  final doc = SimdJsonDocument.parseBytes(bytes);
+  final document = SimdJsonDocument.parseBytes(bytes);
   try {
-    if (extractPaths.length == 1) {
-      return doc.at(_toPointer(extractPaths.first));
+    // A malformed pointer escape is a miss, matching the JSONPath branch
+    // (and the lenient engine): one bad path never sinks its siblings.
+    Object? resolve(String path) {
+      try {
+        return document.at(_toPointer(path));
+      } on FormatException {
+        return null;
+      }
     }
 
-    final result = <String, dynamic>{};
-    for (final path in extractPaths) {
-      result[path] = doc.at(_toPointer(path));
-    }
-    return result;
+    if (extractPaths.length == 1) return resolve(extractPaths.first);
+    return {for (final path in extractPaths) path: resolve(path)};
   } finally {
-    doc.close();
+    document.close();
   }
 }
 
 /// Converts a simple dot-notation path into an RFC 6901 JSON Pointer.
 String _toPointer(String path) {
   if (path.startsWith('/')) return path;
-  return '/${path.replaceAll(".", "/")}';
+  return '/${path.replaceAll('.', '/')}';
 }

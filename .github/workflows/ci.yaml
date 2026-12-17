@@ -1,0 +1,108 @@
+name: CI Gate
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+# Only the newest run per ref survives: a rebase/re-push cancels the branch's
+# earlier run instead of queueing duplicates.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the gate only reads the repository.
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: Static analysis
+        run: dart analyze
+      - name: Formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: Test suite (concurrency capped at 2)
+        run: dart test -j 2
+
+  # 100% line coverage of lib/, via zuraffa_ci. The two exempted vendor files
+  # hold lines that cannot execute under `dart test`'s mandatory assertions;
+  # each is documented in specs/001-simdjson-source-rewrite/tdd/cycle-log.md.
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: 100% line coverage gate
+        run: bash scripts/check_coverage.sh --min 100
+
+  # The mutation chain, on zuraffa_mutation_gate: scope decision, sweep, grade.
+  # A PR touching anything the sweep judges runs it; a docs-only diff does not.
+  mutation_scope:
+    runs-on: ubuntu-latest
+    outputs:
+      sweep: ${{ steps.scope.outputs.sweep }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - id: scope
+        name: Does the diff change anything the sweep judges?
+        run: |
+          set -euo pipefail
+          base=""
+          if [ -n "${{ github.base_ref }}" ]; then
+            base="origin/${{ github.base_ref }}"
+          elif [ -n "${{ github.event.before }}" ] && ! printf '%s' "${{ github.event.before }}" | grep -qE '^0+$'; then
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "sweep=true" >> "$GITHUB_OUTPUT"
+            echo "no resolvable base: sweeping the whole scope"
+            exit 0
+          fi
+          if git diff --name-only "$base"...HEAD | grep -qE '^(lib/|test/|mutation-scope\.xml|mutation-weights\.txt|scripts/mutation_gate\.sh|pubspec\.(yaml|lock))'; then
+            echo "sweep=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "sweep=false" >> "$GITHUB_OUTPUT"
+            echo "mutation sweep not required: the diff changes nothing the sweep judges"
+          fi
+
+  mutation_gate:
+    needs: mutation_scope
+    if: needs.mutation_scope.outputs.sweep == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: Scoped mutation sweep and 100% gate
+        run: bash scripts/mutation_gate.sh --run --out mutation-out

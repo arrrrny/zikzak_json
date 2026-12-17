@@ -19,9 +19,11 @@ include: package:lints/recommended.yaml
 #   rules:
 #     - camel_case_types
 
-# analyzer:
-#   exclude:
-#     - path/to/excluded/files/**
+analyzer:
+  # Vendored third-party sources keep their upstream style; they are covered
+  # by tests, not by this package's lint policy.
+  exclude:
+    - lib/src/vendor/**
 
 # For more information about the core and recommended set of lints, see
 # https://dart.dev/go/core-lints

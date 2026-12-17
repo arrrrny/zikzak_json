@@ -1,50 +1,50 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# zikzak_json Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Public API Is a Contract
+The symbols exported by the package entry point and their signatures are a
+published contract. A rewrite may change internals freely but must remain
+source-compatible, and the pre-existing public test suite must pass unchanged.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Test-Driven Development Is Non-Negotiable
+No implementation without a failing test that proves the need. Evidence of red
+before green is recorded per behavior. A green suite without recorded red
+history is unproven work.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Coverage Is a Gate, Not a Vanity Metric
+Every executable line of shipped Dart code must be exercised by a test.
+Coverage is only meaningful together with assertions that fail when behavior
+changes; vacuous tests do not count.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Source and Binary Travel Together
+The native source (Dart bindings, C++ shim, simdjson amalgamation, build hook)
+and the prebuilt native libraries for every supported target live in this
+repository, with upstream provenance recorded. A checkout must be
+self-contained: no network fetch is needed to understand, test, or rebuild the
+native layer.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Faithful Vendoring
+Imported third-party sources are kept faithful to their pinned upstream
+revision and attributed with their license. Local fixes are allowed only when
+documented and guarded by a regression test.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Hostile Input Is Expected
+The parser consumes untrusted data. Malformed input must produce a typed
+exception or a documented null, never a hang, a crash, or a leaked native
+allocation.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Quality Gates
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- `dart analyze` reports zero findings.
+- `dart format --set-exit-if-changed` reports zero diffs.
+- `dart test -j 2` is green.
+- Coverage of shipped Dart code under `lib/` is 100%.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes ad-hoc practice. Amendments require a documented
+reason and must keep the quality gates at least as strict. The stack commands
+behind the gates are recorded in `.specify/memory/tdd-profile.md`.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17

@@ -87,38 +87,27 @@ class ZikZakJson {
 
   /// Encodes a Dart object to a JSON string.
   ///
-  /// If [pretty] is true, formats with 2-space indentation.
+  /// [pretty] switches to two-space indentation.
   static String encode(dynamic obj, {bool pretty = false}) {
-    if (pretty) {
-      const encoder = JsonEncoder.withIndent('  ');
-      return encoder.convert(obj);
-    }
-    return jsonEncode(obj);
+    if (!pretty) return jsonEncode(obj);
+    return const JsonEncoder.withIndent('  ').convert(obj);
   }
 
   // ═══════════════════════════════════════════════════════
-  // toRaw — strip Json5 wrappers
+  // toRaw / extractJson
   // ═══════════════════════════════════════════════════════
 
-  /// Recursively converts Json5 wrapper objects into raw Dart
-  /// types (Map, List, primitives). Passthrough for everything else.
+  /// Recursively converts Json5 wrapper objects into raw Dart types
+  /// (Map, List, primitives). Passthrough for everything else.
   static dynamic toRaw(dynamic obj) => raw.toRaw(obj);
 
-  // ═══════════════════════════════════════════════════════
-  // extractJson — extract JSON from any container
-  // ═══════════════════════════════════════════════════════
-
-  /// Extracts a JSON-compatible object (Map, List, or primitive)
-  /// from any input.
+  /// Extracts a JSON-compatible object from any input, best-effort.
   ///
-  /// Handles:
-  /// - `Json5` objects → recursively converts to raw Map
-  /// - `Map` / `List` → returned as-is (already raw)
-  /// - `String` → decoded via [decode] (supports JSON + JSON5); a string
-  ///   that decodes to neither (a bare token, an ID, a page fragment)
-  ///   yields `null` — extraction is best-effort, never a validator.
-  ///   Use [decode] directly when malformed input should throw.
-  /// - Everything else → returned as-is (passthrough)
+  /// - `Json5` objects are recursively converted to raw maps
+  /// - `Map` / `List` are returned as-is
+  /// - `String` is decoded as JSON or JSON5; an undecodable string yields
+  ///   `null` (extraction never validates)
+  /// - everything else passes through
   static Object? extractJson(Object? obj) {
     if (obj is Json5) return toRaw(obj);
     if (obj is Map || obj is List) return obj;
@@ -136,35 +125,35 @@ class ZikZakJson {
   // Typed convenience
   // ═══════════════════════════════════════════════════════
 
+  /// Decodes a document whose top level must be a string.
   static String decodeString(String source) {
-    final res = decode(source);
-    if (res is! String) throw FormatException('Expected top-level string');
-    return res;
+    final result = decode(source);
+    if (result is! String) throw FormatException('Expected top-level string');
+    return result;
   }
 
+  /// Decodes a document whose top level must be an object.
   static Map<String, dynamic> decodeMap(String source) {
-    final res = decode(source);
-    if (res is! Map) throw FormatException('Expected top-level object');
-    return Map<String, dynamic>.from(res);
+    final result = decode(source);
+    if (result is! Map) throw FormatException('Expected top-level object');
+    return Map<String, dynamic>.from(result);
   }
 
+  /// Decodes a document whose top level must be an array.
   static List<dynamic> decodeList(String source) {
-    final res = decode(source);
-    if (res is! List) throw FormatException('Expected top-level array');
-    return res;
+    final result = decode(source);
+    if (result is! List) throw FormatException('Expected top-level array');
+    return result;
   }
 
   // ═══════════════════════════════════════════════════════
-  // Detection helpers
+  // Detection, type checks and safe accessors
   // ═══════════════════════════════════════════════════════
 
-  /// Returns true if the trimmed input starts with `{` or `[`.
-  static bool isJson(String source) {
-    final trimmed = source.trimLeft();
-    return trimmed.startsWith('{') || trimmed.startsWith('[');
-  }
+  /// True when the trimmed input starts with `{` or `[`.
+  static bool isJson(String source) => _startsStructured(source);
 
-  /// Returns true if the input is valid JSON5 but NOT valid strict JSON.
+  /// True when the input is valid JSON5 but NOT valid strict JSON.
   static bool isJson5(String source) {
     try {
       decode(
@@ -174,7 +163,7 @@ class ZikZakJson {
           strict: true,
         ),
       );
-      return false; // valid standard JSON
+      return false;
     } catch (_) {
       try {
         decode(
@@ -184,27 +173,23 @@ class ZikZakJson {
             strict: true,
           ),
         );
-        return true; // invalid standard JSON, valid JSON5
+        return true;
       } catch (_) {
-        return false; // invalid both
+        return false;
       }
     }
   }
 
-  // ═══════════════════════════════════════════════════════
-  // jsonLike — type inspection & safe access for JSON values
-  // ═══════════════════════════════════════════════════════
-
-  /// Returns true if [value] is a non-null Map _or_ a String that
-  /// looks like JSON (starts with `{` or `[` after trimming).
+  /// True for a Map, a List, or a string that looks like JSON.
   static bool jsonLike(Object? value) {
-    if (value is Map) return true;
-    if (value is List) return true;
-    if (value is String) {
-      final t = value.trimLeft();
-      return t.startsWith('{') || t.startsWith('[');
-    }
+    if (value is Map || value is List) return true;
+    if (value is String) return _startsStructured(value);
     return false;
+  }
+
+  static bool _startsStructured(String source) {
+    final trimmed = source.trimLeft();
+    return trimmed.startsWith('{') || trimmed.startsWith('[');
   }
 
   // Type checks
@@ -229,17 +214,18 @@ class ZikZakJson {
   /// Safely reads a nested value from a JSON tree using dot notation.
   /// Returns `null` if any segment is missing or the path doesn't exist.
   ///
-  /// Example: `ZikZakJson.get(json, 'itemList.0.product.brand')` → `"Master Lock"`
+  /// Example: `ZikZakJson.get(json, 'itemList.0.product.brand')`.
   static dynamic get(Object? json, String path) {
     if (json == null || path.isEmpty) return null;
-    final parts = path.split('.');
     dynamic current = json;
-    for (final part in parts) {
+    for (final part in path.split('.')) {
       if (current is Map) {
         current = current[part];
       } else if (current is List) {
         final index = int.tryParse(part);
-        if (index == null || index < 0 || index >= current.length) return null;
+        if (index == null || index < 0 || index >= current.length) {
+          return null;
+        }
         current = current[index];
       } else {
         return null;
