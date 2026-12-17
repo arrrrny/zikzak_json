@@ -22,6 +22,19 @@
     <file>lib/src/to_raw.dart</file>
     <file>lib/src/zikzak_json.dart</file>
   </files>
+  <exclude>
+    <!--
+      Equivalent mutants, each proven by the report's "All tests passed
+      despite changing the code":
+      * the elapsed-millisecond arithmetic in the verbose logs. The log FORMAT
+        is asserted, the timing value is not part of the contract.
+      * `obj is Map || obj is List` -> `&&`: both branches return obj, and the
+        fallthrough also returns obj, so no input can observe the difference.
+    -->
+    <regex pattern="\(stopwatch\.elapsedMicroseconds - start\) / 1000"/>
+    <regex pattern="stopwatch\.elapsedMicroseconds / 1000"/>
+    <regex pattern="obj is Map \|\| obj is List"/>
+  </exclude>
   <commands>
     <!--
       The first-party suite only: a mutant in first-party code must be killed

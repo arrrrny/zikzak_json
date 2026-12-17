@@ -119,7 +119,7 @@ void main() {
       );
       expect(result, {'a': 1});
       expect(lines, contains(contains('simdjson:')));
-      expect(lines, contains(contains('SUCCESS')));
+      expect(lines, contains(contains('-> SUCCESS')));
     });
 
     test('logs a native failure followed by the lenient success', () {
@@ -128,7 +128,7 @@ void main() {
         const ZikZakJsonOptions(verbose: true),
       );
       expect(result, {'a': 1});
-      expect(lines, contains(contains('FAIL')));
+      expect(lines, contains(contains('-> FAIL')));
       expect(lines, contains(contains('json5_plus:')));
     });
 
@@ -138,6 +138,20 @@ void main() {
         const ZikZakJsonOptions(verbose: true),
       );
       expect(result, {'a': 1});
+      expect(lines, contains(contains('-> skipped simdjson')));
+      expect(lines, isNot(contains(contains('simdjson:'))));
+    });
+
+    test('logs the fast-path skip for an array document', () {
+      // Starts with `[` rather than `{`: both arms of the structure check
+      // must route to the fast path.
+      final (lines, result) = _verboseDecode(
+        '[{a: 1}]',
+        const ZikZakJsonOptions(verbose: true),
+      );
+      expect(result, [
+        {'a': 1},
+      ]);
       expect(lines, contains(contains('fast-path: detected JSON5')));
       expect(lines, isNot(contains(contains('simdjson:'))));
     });
