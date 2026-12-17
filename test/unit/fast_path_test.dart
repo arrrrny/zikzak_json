@@ -38,6 +38,14 @@ void main() {
       expect(hasJson5Indicators('[1, b: 2]'), isTrue);
     });
 
+    test('uppercase letters inside unquoted keys are recognized', () {
+      // Each position of the identifier class, so an A-Z range mutation in
+      // either character class is caught.
+      expect(hasJson5Indicators('{B: 1}'), isTrue);
+      expect(hasJson5Indicators('{aB: 1}'), isTrue);
+      expect(hasJson5Indicators('{ABC: 1}'), isTrue);
+    });
+
     test('numeric keys are indicators', () {
       expect(hasJson5Indicators('{102717: "x"}'), isTrue);
       expect(hasJson5Indicators('{"a": 1, 7: 2}'), isTrue);
