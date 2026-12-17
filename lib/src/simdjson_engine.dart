@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:simdjson_dart/simdjson_dart.dart';
+import 'vendor/simdjson_dart/simdjson_dart.dart';
 import 'extract.dart';
 
 dynamic decodeWithSimdjson(String source, {List<String>? extractPaths}) {

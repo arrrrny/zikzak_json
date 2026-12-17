@@ -1,3 +1,18 @@
+## 0.4.0
+
+### Fixed
+
+- **A lone `/` no longer counts as a comment start unless `//` or `/*` follows.** The vendored `json5_plus` whitespace skipper now checks the next code unit (`_commentStartsAt`), so `_skipWhitespace` reports what is actually there instead of relying on the downstream guard alone. Value positions keep throwing (`{re: /}`, `{a: 1 / 2}`), while `{/: 1}` now parses `/` as an unquoted key (arrrrny/zikzak_json#3).
+
+### Changed
+
+- **`simdjson_dart` is vendored instead of depended on.** pub.dev refuses git dependencies, and the hosted 1.6.1 build hook compiles simdjson's C++ on every run and dies on a host with no C toolchain. The prebuilt-binary fork (1.6.2, MIT) now lives in `lib/src/vendor/simdjson_dart/` together with its build hook, prebuilt native libraries and shim sources, so the package has no external native dependency and the targets the fork ships stay toolchain-free. Remove the vendored copy and restore the dependency once an upstream release carries the prebuilt binaries (arrrrny/dart_web_scraper#530).
+
+### Maintenance
+
+- AGENTS.md now loads the fleet rules (`~/.agents/AGENTS.md`) first; the README carries the Zuraffa Browser launch promo.
+- Added regression tests pinning the issue #3 reproductions (`{re: /}`, `{a: 1 / 2}`) and the key-position behavior (`{/: 1}`).
+
 ## 0.3.1
 
 ### Fixed

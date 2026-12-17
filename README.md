@@ -39,7 +39,7 @@ returns clean raw Dart types (`Map`, `List`, `String`, `num`, `bool`, `null`).
 
 ```yaml
 dependencies:
-  zikzak_json: ^0.3.1
+  zikzak_json: ^0.4.0
 ```
 
 ## Usage
