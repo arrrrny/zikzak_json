@@ -191,6 +191,18 @@ Input String
 | **simdjson**   | ~3-5x faster | Strict JSON only                                                  | Large payloads, APIs, guaranteed valid JSON |
 | **json5_plus** | Slower       | JSON + comments + unquoted keys + trailing commas + single quotes | config files, human-written JSON5           |
 
+### Native layer (vendored)
+
+The simdjson Dart bindings, the C++ shim and the simdjson amalgamation are
+vendored from [`simdjson_dart`](https://github.com/arrrrny/simdjson_dart) at
+revision `5449ca2`, together with the prebuilt native libraries for
+`linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64` and `windows-x64`. The
+build hook uses the matching prebuilt library and compiles from source only
+when none ships for the target. Provenance and the file map live in
+[`vendor/simdjson_dart/UPSTREAM.md`](vendor/simdjson_dart/UPSTREAM.md); the
+vendored `json5_plus` provenance is in
+[`vendor/json5_plus/UPSTREAM.md`](vendor/json5_plus/UPSTREAM.md).
+
 ## Similar packages
 
 - [`json5`](https://pub.dev/packages/json5) — Standard JSON5 parser, rejects numeric object keys (`102717: "val"`)

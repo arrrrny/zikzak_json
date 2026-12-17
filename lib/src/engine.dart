@@ -1,34 +1,45 @@
-enum ZikZakJsonEngine { auto, simdjson, json5 }
+/// Which parser backs `ZikZakJson.decode`.
+enum ZikZakJsonEngine {
+  /// Try the strict native engine first, then fall back to the lenient
+  /// pure-Dart engine. This is the default.
+  auto,
 
+  /// Force the strict native engine (simdjson). Failures propagate.
+  simdjson,
+
+  /// Force the lenient pure-Dart engine (JSON5). Failures propagate.
+  json5,
+}
+
+/// Tuning knobs for `ZikZakJson.decode`.
+///
+/// Immutable: construct a new instance per call. All fields are optional and
+/// default to the documented "just parse it" behavior.
 class ZikZakJsonOptions {
-  /// Force a specific engine. Default: auto (try simdjson, fallback json5_plus).
+  /// Which engine to run. Defaults to [ZikZakJsonEngine.auto].
   final ZikZakJsonEngine forceEngine;
 
-  /// If true, never fall back — throw on first failure. Default: false.
+  /// If true, never fall back to the lenient engine: the first failure is
+  /// rethrown. Defaults to false.
   final bool strict;
 
-  /// If true, log which engine was used and timing. Default: false.
+  /// If true, log the chosen engine, its timing and its outcome. Logging
+  /// never changes the result. Defaults to false.
   final bool verbose;
 
-  /// Paths to extract instead of returning the whole document. Default: empty.
+  /// Paths to resolve instead of returning the whole document.
   ///
-  /// Each path may be plain dot notation (`itemList.0.brand`), an explicit
+  /// Each entry is plain dot notation (`itemList.0.brand`), an explicit
   /// RFC 6901 pointer (`/itemList/0/brand`), or a full JSONPath expression
-  /// (`$.itemList[?@.price > 10].brand`). The same path resolves identically
-  /// whether the document was decoded by simdjson or by json5_plus.
+  /// (`$.itemList[?@.price > 10].brand`). One path resolves to the bare
+  /// value; several resolve to a map keyed by the original strings. Misses
+  /// and malformed paths yield null.
   ///
-  /// A single path resolves to its value; several resolve to a map keyed by the
-  /// original path strings. Paths that select nothing — or that fail to
-  /// evaluate — yield `null` rather than throwing.
-  ///
-  /// Dot notation cannot address a key containing a literal `.`; use bracket
-  /// quoting (`$.meta["a.b"]`, `$.meta[]`) for those.
-  ///
-  /// Plain pointer paths avoid materialising the rest of the document; a
-  /// JSONPath expression has to walk the whole tree, so mixing the two in one
-  /// call gives up that optimisation.
+  /// Defaults to null: the whole document is returned.
   final List<String>? extractPaths;
 
+  /// Creates an options object; every field defaults to the documented
+  /// behavior.
   const ZikZakJsonOptions({
     this.forceEngine = ZikZakJsonEngine.auto,
     this.strict = false,
