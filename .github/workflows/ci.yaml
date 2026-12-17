@@ -104,5 +104,11 @@ jobs:
           sdk: stable
       - name: Install dependencies
         run: dart pub get
-      - name: Scoped mutation sweep and 100% gate
-        run: bash scripts/mutation_gate.sh --run --out mutation-out
+      - name: Scoped mutation sweep
+        run: |
+          set -euo pipefail
+          rm -rf mutation-out
+          dart run mutation_test -f all -o mutation-out mutation-scope.xml
+          git rev-parse HEAD > mutation-out/mutation-run.head
+      - name: 100% mutation gate
+        run: bash scripts/mutation_gate.sh
