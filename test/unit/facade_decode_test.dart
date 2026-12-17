@@ -130,6 +130,7 @@ void main() {
       expect(result, {'a': 1});
       expect(lines, contains(contains('-> FAIL')));
       expect(lines, contains(contains('json5_plus:')));
+      expect(lines, contains(contains('-> SUCCESS')));
     });
 
     test('logs the fast-path skip', () {
